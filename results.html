@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Experiment Results</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f6efe6;
+      --panel: rgba(255, 252, 247, 0.95);
+      --ink: #202724;
+      --muted: #67716c;
+      --line: #ddd5c9;
+      --shadow: 0 26px 60px rgba(35, 30, 25, 0.1);
+      --individual: #315645;
+      --group-3: #9a3412;
+      --group-6: #1d4ed8;
+      --accent: #c85f39;
+      --soft-green: rgba(49, 86, 69, 0.08);
+      --soft-orange: rgba(154, 52, 18, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(154, 52, 18, 0.11), transparent 24%),
+        radial-gradient(circle at bottom right, rgba(29, 78, 216, 0.08), transparent 28%),
+        linear-gradient(180deg, #fcfaf6 0%, var(--bg) 100%);
+    }
+
+    .page {
+      width: min(100%, 1120px);
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(221, 213, 201, 0.92);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      padding: 28px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0 0 10px;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .headline-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .score-boxes,
+    .summary-grid,
+    .chart-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .score-boxes {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      margin-top: 18px;
+    }
+
+    .score-box,
+    .summary-card,
+    .chart-card {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.78);
+      padding: 18px;
+    }
+
+    .score-box strong,
+    .summary-card h3 {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .score-box strong {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .score-box span {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .summary-grid {
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+
+    .chart-grid {
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    }
+
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(221, 213, 201, 0.8);
+      color: var(--muted);
+    }
+
+    .metric:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .metric strong {
+      color: var(--ink);
+    }
+
+    .chart-card p {
+      margin-bottom: 12px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 280px;
+      margin-top: 12px;
+    }
+
+    .wide-chart .chart-wrap {
+      height: 340px;
+    }
+
+    .insight {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: var(--soft-green);
+      border: 1px solid rgba(49, 86, 69, 0.15);
+      color: #244234;
+    }
+
+    .study-note {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--soft-orange);
+      border: 1px solid rgba(154, 52, 18, 0.16);
+      color: #7b2d12;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: linear-gradient(135deg, #9a3412, #c2410c);
+      color: #fff;
+    }
+
+    .secondary {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .empty {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(154, 52, 18, 0.08);
+      border: 1px solid rgba(154, 52, 18, 0.16);
+      color: #7b2d12;
+    }
+
+    @media (max-width: 840px) {
+      .headline-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 12px;
+      }
+
+      .panel {
+        padding: 22px;
+      }
+
+      .actions {
+        display: grid;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .chart-wrap,
+      .wide-chart .chart-wrap {
+        height: 250px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="panel">
+      <div class="headline-grid">
+        <div>
+          <p class="eyebrow">Experiment Results</p>
+          <h1 id="headline">Your session summary</h1>
+          <p id="intro-text">
+            The comparisons below are based on your real, non-practice trials.
+            In group rounds, score impact reflects how your choices changed the
+            shared team total.
+          </p>
+
+          <div class="score-boxes">
+            <div class="score-box">
+              <strong>Participant</strong>
+              <span id="participant-name">-</span>
+            </div>
+            <div class="score-box">
+              <strong>Questionnaire Total</strong>
+              <span id="questionnaire-total">-</span>
+            </div>
+            <div class="score-box">
+              <strong>Questionnaire Average</strong>
+              <span id="questionnaire-average">-</span>
+            </div>
+            <div class="score-box">
+              <strong>Overall Behavioral Risk</strong>
+              <span id="behavioral-risk-overall">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight" id="insight-box">
+          Your interpretation will appear here after the app compares your
+          individual and group rounds.
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Condition Statistics</h2>
+      <div class="summary-grid" id="summary-grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Risk Score Comparison</h2>
+      <div class="chart-grid">
+        <article class="chart-card">
+          <h3>Self-Report vs Behavioral Risk</h3>
+          <p>
+            This chart compares how risk-taking you described yourself to be
+            against how risk-taking your actual task behavior appears.
+          </p>
+          <div class="chart-wrap">
+            <canvas id="risk-comparison-chart"></canvas>
+          </div>
+        </article>
+
+        <article class="chart-card">
+          <h3>Condition Comparison</h3>
+          <p>
+            Adjusted pumps are averaged from successful cash-out trials only,
+            which is the standard behavioral risk measure in this task.
+          </p>
+          <div class="chart-wrap">
+            <canvas id="condition-comparison-chart"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="chart-grid">
+        <article class="chart-card wide-chart">
+          <h2>Histogram of Your Trial Pumps</h2>
+          <p>
+            The chart below shows how often each pump count occurred across your
+            real trials in the individual, group of 3, and group of 6
+            conditions.
+          </p>
+          <div class="chart-wrap">
+            <canvas id="histogram-chart"></canvas>
+          </div>
+        </article>
+
+        <article class="chart-card wide-chart">
+          <h2>All Participants Behavioral Risk</h2>
+          <p>
+            This study-wide distribution uses overall behavioral risk values
+            from the Participants sheet. Your score is highlighted on the chart.
+          </p>
+          <div class="chart-wrap">
+            <canvas id="participants-chart"></canvas>
+          </div>
+          <div class="study-note" id="participants-note">
+            Study-wide comparison will appear here if the Google Apps Script
+            endpoint supports JSON responses from <code>doGet()</code>.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Next Step</h2>
+      <p>
+        You can restart the experiment with a fresh sequence or return to the
+        opening page and keep your current participant identity.
+      </p>
+      <div class="actions">
+        <button class="primary" id="restart-button">Run Again</button>
+        <button class="secondary" id="home-button">Back to Entry Page</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbySGSDji-3R0r2wI7RzMQt5UnqGoU8_BYwr06WshwAfPrp_dh9oks6menzuDXCzLcPd/exec";
+    const participant = JSON.parse(localStorage.getItem("bartParticipant") || "null");
+    const questionnaire = JSON.parse(localStorage.getItem("bartQuestionnaire") || "null");
+    const storedTrials = JSON.parse(localStorage.getItem("bartTrials") || "[]");
+
+    const participantName = document.getElementById("participant-name");
+    const questionnaireTotal = document.getElementById("questionnaire-total");
+    const questionnaireAverage = document.getElementById("questionnaire-average");
+    const behavioralRiskOverall = document.getElementById("behavioral-risk-overall");
+    const summaryGrid = document.getElementById("summary-grid");
+    const insightBox = document.getElementById("insight-box");
+    const participantsNote = document.getElementById("participants-note");
+    const restartButton = document.getElementById("restart-button");
+    const homeButton = document.getElementById("home-button");
+
+    const CONDITIONS = [
+      { key: "individual", label: "Individual", color: "#315645" },
+      { key: "group_3", label: "Group of 3", color: "#9a3412" },
+      { key: "group_6", label: "Group of 6", color: "#1d4ed8" }
+    ];
+
+    const BEHAVIOR_SCORE_MAX = 10;
+
+    function normalizeConditionKey(conditionKey) {
+      if (conditionKey === "small_group") {
+        return "group_3";
+      }
+      if (conditionKey === "large_group") {
+        return "group_6";
+      }
+      return conditionKey;
+    }
+
+    const allTrials = storedTrials.map((trial) => ({
+      ...trial,
+      condition: normalizeConditionKey(trial.condition)
+    }));
+
+    const realTrials = allTrials.filter((trial) => !trial.isPractice && trial.participantType === "human");
+
+    participantName.textContent = participant?.displayName || "Unknown";
+    questionnaireTotal.textContent = questionnaire ? questionnaire.totalScore.toFixed(2) : "-";
+    questionnaireAverage.textContent = questionnaire ? questionnaire.averageScore.toFixed(2) : "-";
+
+    function average(values) {
+      if (!values.length) {
+        return 0;
+      }
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    }
+
+    function percentFromFivePointScale(value) {
+      if (!Number.isFinite(value)) {
+        return 0;
+      }
+      return ((value - 1) / 4) * 100;
+    }
+
+    function toNumber(value) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function computeConditionSummary(conditionKey) {
+      const rows = realTrials.filter((trial) => trial.condition === conditionKey);
+      const nonPopped = rows.filter((trial) => !trial.popped);
+      const adjustedPumps = average(nonPopped.map((trial) => Number(trial.pumps) || 0));
+      const popRate = rows.length ? rows.filter((trial) => trial.popped).length / rows.length : 0;
+      const averageCashOut = average(nonPopped.map((trial) => Number(trial.points) || 0));
+      const totalScore = rows.reduce((sum, trial) => {
+        if (conditionKey === "individual") {
+          return sum + (Number(trial.points) || 0);
+        }
+        return sum + (Number(trial.teamDelta) || 0);
+      }, 0);
+
+      return {
+        rows,
+        adjustedPumps,
+        popRate,
+        averageCashOut,
+        totalScore
+      };
+    }
+
+    const summaries = CONDITIONS.map((condition) => ({
+      ...condition,
+      ...computeConditionSummary(condition.key)
+    }));
+
+    const individualSummary = summaries.find((summary) => summary.key === "individual") || {};
+    const group3Summary = summaries.find((summary) => summary.key === "group_3") || {};
+    const group6Summary = summaries.find((summary) => summary.key === "group_6") || {};
+    const overallBehavioralRisk = average(summaries.map((summary) => summary.adjustedPumps || 0));
+    const selfReportPercent = percentFromFivePointScale(questionnaire?.averageScore || 0);
+    const behaviorPercent = clamp(((overallBehavioralRisk || 0) / BEHAVIOR_SCORE_MAX) * 100, 0, 100);
+    const differenceSelfReportVsBehavior = selfReportPercent - behaviorPercent;
+
+    behavioralRiskOverall.textContent = realTrials.length ? overallBehavioralRisk.toFixed(2) : "-";
+
+    function renderSummaries() {
+      if (!realTrials.length) {
+        summaryGrid.innerHTML = '<div class="empty">No real-round trial data was found yet. Complete all rounds to see the final comparison.</div>';
+        return;
+      }
+
+      summaryGrid.innerHTML = "";
+
+      summaries.forEach((summary) => {
+        const card = document.createElement("article");
+        card.className = "summary-card";
+        card.innerHTML = `
+          <h3 style="color: ${summary.color};">${summary.label}</h3>
+          <div class="metric"><span>Adjusted pumps</span><strong>${summary.adjustedPumps.toFixed(2)}</strong></div>
+          <div class="metric"><span>Pop rate</span><strong>${(summary.popRate * 100).toFixed(1)}%</strong></div>
+          <div class="metric"><span>Average cash-out points</span><strong>${summary.averageCashOut.toFixed(2)}</strong></div>
+          <div class="metric"><span>${summary.key === "individual" ? "Total score" : "Team score impact"}</span><strong>${summary.totalScore.toFixed(2)}</strong></div>
+        `;
+        summaryGrid.appendChild(card);
+      });
+    }
+
+    function makeChart(canvasId, config) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) {
+        return null;
+      }
+
+      return new Chart(canvas, {
+        ...config,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: 700
+          },
+          ...config.options
+        }
+      });
+    }
+
+    function renderRiskComparisonChart() {
+      if (!realTrials.length) {
+        return;
+      }
+
+      makeChart("risk-comparison-chart", {
+        type: "bar",
+        data: {
+          labels: ["Self-Reported Risk", "Behavioral Risk"],
+          datasets: [{
+            data: [selfReportPercent, behaviorPercent],
+            backgroundColor: ["#c85f39", "#315645"],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          plugins: {
+            legend: {
+              display: false
+            },
+            title: {
+              display: true,
+              text: "Self-Report vs Behavioral Risk"
+            },
+            tooltip: {
+              callbacks: {
+                label(context) {
+                  return `${context.label}: ${context.raw.toFixed(1)} / 100`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              title: {
+                display: true,
+                text: "Risk Score"
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderConditionComparisonChart() {
+      if (!realTrials.length) {
+        return;
+      }
+
+      makeChart("condition-comparison-chart", {
+        type: "bar",
+        data: {
+          labels: CONDITIONS.map((condition) => condition.label),
+          datasets: [{
+            label: "Adjusted Pumps",
+            data: summaries.map((summary) => summary.adjustedPumps),
+            backgroundColor: CONDITIONS.map((condition) => condition.color),
+            borderRadius: 8
+          }]
+        },
+        options: {
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label(context) {
+                  return `Adjusted pumps: ${context.raw.toFixed(2)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: "Adjusted Pumps"
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderParticipantHistogram() {
+      if (!realTrials.length) {
+        return;
+      }
+
+      const maxPump = Math.max(1, ...realTrials.map((trial) => Number(trial.pumps) || 0));
+      const labels = Array.from({ length: maxPump + 1 }, (_, index) => String(index));
+
+      const datasets = CONDITIONS.map((condition) => ({
+        label: condition.label,
+        data: labels.map((label) => {
+          const pumpValue = Number(label);
+          return realTrials.filter(
+            (trial) => trial.condition === condition.key && Number(trial.pumps) === pumpValue
+          ).length;
+        }),
+        backgroundColor: condition.color,
+        borderRadius: 6
+      }));
+
+      makeChart("histogram-chart", {
+        type: "bar",
+        data: {
+          labels,
+          datasets
+        },
+        options: {
+          plugins: {
+            legend: {
+              position: "bottom"
+            }
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: "Pump Count"
+              }
+            },
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: "Frequency"
+              },
+              ticks: {
+                precision: 0
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function extractParticipantRows(payload) {
+      if (Array.isArray(payload)) {
+        return payload;
+      }
+
+      if (Array.isArray(payload?.rows)) {
+        return payload.rows;
+      }
+
+      if (Array.isArray(payload?.data)) {
+        return payload.data;
+      }
+
+      if (Array.isArray(payload?.participants)) {
+        return payload.participants;
+      }
+
+      return [];
+    }
+
+    async function fetchParticipantRows() {
+      if (!/^https:\/\//.test(SCRIPT_URL)) {
+        return [];
+      }
+
+      try {
+        // Apps Script must implement doGet() that returns JSON rows from the Participants sheet.
+        const response = await fetch(`${SCRIPT_URL}?sheet=Participants`, {
+          method: "GET",
+          headers: {
+            Accept: "application/json"
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`GET failed with status ${response.status}`);
+        }
+
+        const payload = await response.json();
+        return extractParticipantRows(payload);
+      } catch (error) {
+        console.warn("Participant comparison data is not available yet.", error);
+        return [];
+      }
+    }
+
+    function summarizeRelativePosition(values, ownValue) {
+      if (!values.length) {
+        return null;
+      }
+
+      const sorted = [...values].sort((a, b) => a - b);
+      const belowOrEqualCount = sorted.filter((value) => value <= ownValue).length;
+      const percentile = (belowOrEqualCount / sorted.length) * 100;
+      const averageValue = average(sorted);
+
+      return {
+        averageValue,
+        percentile,
+        aboveAverage: ownValue > averageValue
+      };
+    }
+
+    function renderParticipantsChart(participantValues) {
+      if (!participantValues.length || !realTrials.length) {
+        participantsNote.textContent = "Study-wide comparison is unavailable right now. If needed, update Apps Script doGet() so it returns JSON rows from the Participants sheet.";
+        return null;
+      }
+
+      const roundedValues = participantValues.map((value) => Math.round(value));
+      const ownRounded = Math.round(overallBehavioralRisk);
+      const maxBin = Math.max(1, ownRounded, ...roundedValues);
+      const labels = Array.from({ length: maxBin + 1 }, (_, index) => String(index));
+      const counts = labels.map((label) => roundedValues.filter((value) => value === Number(label)).length);
+      const ownBinIndex = labels.findIndex((label) => Number(label) === ownRounded);
+      const backgroundColor = counts.map((_, index) => index === ownBinIndex ? "#c85f39" : "#6c947d");
+
+      makeChart("participants-chart", {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Participants",
+            data: counts,
+            backgroundColor,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label(context) {
+                  const prefix = context.dataIndex === ownBinIndex ? "You are here. " : "";
+                  return `${prefix}${context.raw} participant${context.raw === 1 ? "" : "s"} in this bin`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: "Overall Behavioral Risk (rounded)"
+              }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0
+              },
+              title: {
+                display: true,
+                text: "Number of Participants"
+              }
+            }
+          }
+        }
+      });
+
+      const relative = summarizeRelativePosition(participantValues, overallBehavioralRisk);
+      if (relative) {
+        participantsNote.textContent = `Your overall behavioral risk was ${overallBehavioralRisk.toFixed(2)}. That places you around the ${relative.percentile.toFixed(0)}th percentile of the available sample, and the current study average is ${relative.averageValue.toFixed(2)}.`;
+      }
+
+      return relative;
+    }
+
+    function renderInsight(relativePosition) {
+      if (!realTrials.length) {
+        insightBox.textContent = "Complete the three real rounds to generate an interpretation.";
+        return;
+      }
+
+      const groupAverage = average([
+        group3Summary.adjustedPumps || 0,
+        group6Summary.adjustedPumps || 0
+      ]);
+      const socialDifference = groupAverage - (individualSummary.adjustedPumps || 0);
+
+      let socialInterpretation = "Your risk-taking stayed fairly consistent across the individual and group conditions.";
+      if (socialDifference > 0.75) {
+        socialInterpretation = "You took more risks when your decisions affected a group than when you were acting alone.";
+      } else if (socialDifference < -0.75) {
+        socialInterpretation = "You became more cautious when your choices affected a shared group outcome.";
+      } else if ((group6Summary.adjustedPumps || 0) > (group3Summary.adjustedPumps || 0) + 0.75) {
+        socialInterpretation = "The largest group context appears to have nudged you toward greater risk-taking.";
+      }
+
+      let selfVsBehaviorText = "Your self-reported risk and behavioral risk were closely aligned.";
+      if (differenceSelfReportVsBehavior > 8) {
+        selfVsBehaviorText = "Your self-reported risk was higher than your behavioral risk, suggesting you saw yourself as somewhat more risk-taking than your task behavior showed.";
+      } else if (differenceSelfReportVsBehavior < -8) {
+        selfVsBehaviorText = "Your behavioral risk was higher than your self-report, suggesting you behaved more riskily than you described yourself.";
+      }
+
+      let relativeText = "Study-wide comparison data was not available, so your position relative to other participants could not be estimated yet.";
+      if (relativePosition) {
+        relativeText = relativePosition.aboveAverage
+          ? `Compared with the available sample, your overall behavioral risk was above the current average and sat near the ${relativePosition.percentile.toFixed(0)}th percentile.`
+          : `Compared with the available sample, your overall behavioral risk was below or near the current average and sat near the ${relativePosition.percentile.toFixed(0)}th percentile.`;
+      }
+
+      insightBox.textContent = `${socialInterpretation} ${selfVsBehaviorText} ${relativeText}`;
+    }
+
+    async function postFinalSummary() {
+      if (!/^https:\/\//.test(SCRIPT_URL) || !participant || !questionnaire || !realTrials.length) {
+        return;
+      }
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify({
+            type: "summary",
+            participantId: participant.participantId,
+            displayName: participant.displayName,
+            selfReportRiskTotal: questionnaire.totalScore,
+            selfReportRiskAverage: questionnaire.averageScore,
+            behavioralRiskIndividual: individualSummary.adjustedPumps || 0,
+            behavioralRiskGroup3: group3Summary.adjustedPumps || 0,
+            behavioralRiskGroup6: group6Summary.adjustedPumps || 0,
+            overallBehavioralRisk,
+            popRateIndividual: individualSummary.popRate || 0,
+            popRateGroup3: group3Summary.popRate || 0,
+            popRateGroup6: group6Summary.popRate || 0,
+            avgPointsIndividual: individualSummary.averageCashOut || 0,
+            avgPointsGroup3: group3Summary.averageCashOut || 0,
+            avgPointsGroup6: group6Summary.averageCashOut || 0,
+            selfReportPercent,
+            behaviorPercent,
+            differenceSelfReportVsBehavior
+          })
+        });
+      } catch (error) {
+        console.warn("Final summary logging failed.", error);
+      }
+    }
+
+    function resetForRestart() {
+      localStorage.removeItem("bartActiveStage");
+      localStorage.removeItem("bartSessionInfo");
+      localStorage.removeItem("bartActiveRoundTrials");
+      localStorage.removeItem("bartTrials");
+      localStorage.removeItem("bartRoundSummaries");
+      localStorage.setItem("bartPracticeComplete", "false");
+      localStorage.setItem("bartRoundIndex", "0");
+      localStorage.setItem("bartCurrentCondition", "practice");
+      localStorage.setItem("bartCurrentRound", "0");
+      window.location.href = "./start.html";
+    }
+
+    restartButton.addEventListener("click", resetForRestart);
+    homeButton.addEventListener("click", () => {
+      window.location.href = "./index.html";
+    });
+
+    async function initializeResults() {
+      renderSummaries();
+      renderRiskComparisonChart();
+      renderConditionComparisonChart();
+      renderParticipantHistogram();
+
+      const participantRows = await fetchParticipantRows();
+      const participantValues = participantRows
+        .map((row) => toNumber(row?.overallBehavioralRisk))
+        .filter((value) => value !== null);
+      const relativePosition = renderParticipantsChart(participantValues);
+      renderInsight(relativePosition);
+      void postFinalSummary();
+    }
+
+    void initializeResults();
+  </script>
+</body>
+</html>
